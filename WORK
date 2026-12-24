@@ -1,0 +1,112 @@
+Hi team! Here is the plan for our ATLAS robot project, in simple words.
+
+ATLAS is a small robot car that makes a map of a room using a laser scanner and then drives to any spot we choose, avoiding obstacles on its own.
+
+Our parts (total budget about Rs 67,200):
+- Raspberry Pi 5 (8GB): the brain, runs the map and navigation software
+- RPLIDAR A1M8: the laser scanner, sees walls up to 12 m away in a full circle
+- ESP32: a small chip that controls the motors
+- Cytron MDD10A: the motor driver, which gives the motors power
+- 2 geared 12V motors with encoders: the drive wheels, plus counters that measure how far they turned
+- Chassis kit: two decks, 2 drive wheels in the middle and 2 free-rolling caster wheels (one at the front, one at the back)
+- 3S LiPo battery (11.1V) and a buck converter that steps the voltage down to 5V for the Pi
+- An IMU (motion sensor) will be added to track turning better
+
+The parts have not arrived yet, so we build and test everything in a computer simulation first. When the robot arrives, we plug in the same software.
+
+Where we are: I have the ATLAS robot model running in Gazebo and I can drive it with the keyboard. Next I am adding the test worlds (warehouse, hospital corridor, campus) and will push everything to GitHub: [repo link]. Until it is up, Persons 2 and 3 practise on a ready-made robot called TurtleBot3.
+
+Words you will hear:
+- ROS 2: free software that lets the parts of a robot talk to each other
+- Gazebo: simulates the robot in a virtual world
+- RViz: shows what the robot "sees" (map, laser beams)
+- SLAM: making a map and finding yourself on it at the same time
+- Nav2: plans a path and drives the robot to a goal
+- GitHub: where we store our work together
+
+How we work together:
+- Everyone edits only their own folder in the repo, so our work never clashes.
+- Each person uses their own branch. Pull the latest changes before you start and push at least once a week.
+- Post a short update here every [day].
+- Show something working at our weekly demo: [day/time].
+- When you finish, write a one-page summary of what you did and what you found. [name] will combine these into the final report.
+- Ask early if you're stuck. Nobody expects you to know everything yet.
+
+Names we all must use, so our parts connect:
+- Topics: /cmd_vel, /odom, /scan, /imu
+- Frames: map, odom, base_link, laser
+Put these names in your settings files instead of typing them inside your code. Practice robots use slightly different names, so we will change them in one place later.
+
+Computer setup:
+- Persons 2, 3 and 4 need Ubuntu 24.04 with ROS 2 Jazzy. Windows users can use WSL2. Type "echo $ROS_DISTRO" in a terminal. If it says "jazzy", you are ready. If not, ask me.
+- Persons 2 and 3 also need Gazebo and RViz.
+- Person 5 needs no special setup.
+
+PERSON 2:
+What it is: The robot drives around and draws a map of a room from its laser readings, like sketching a floor plan while walking. White means empty, black means a wall, gray means unknown.
+
+What you do:
+1. Now: practise with the ready-made TurtleBot3 in Gazebo. Drive it with the keyboard and watch the map appear in RViz using SLAM Toolbox. Learn which settings change the map.
+2. When I push the ATLAS simulation to GitHub, pull it and do the same in our 3 virtual places. Maps from practice worlds cannot be reused, because a map only matches the world it was made in.
+3. Our real laser scanner is fairly slow (about 5 to 10 scans per second), so drive slowly (under 0.3 m/s). Note how the map gets worse if you drive faster.
+4. Adjust the settings until the maps look clean: straight walls, no ghost lines. Start with a cell size of 5 cm.
+5. Save each map as an image file plus its settings file.
+
+Your folder: atlas_slam (slam settings file and a maps folder)
+Hand in: the settings file, the saved maps, and a one-page summary.
+
+PERSON 3:
+What it is: Once the robot has a map, you click a spot and it drives there by itself. It goes around furniture and stops for anything that suddenly appears.
+
+What you do:
+1. Now: practise with the TurtleBot3 in Gazebo. In RViz, click a goal and watch it drive.
+2. When our simulation is on GitHub and Person 2's maps are ready, set up Nav2 on them.
+3. Set the robot's size (its footprint) to match our chassis kit, measured from the front caster to the back caster. Use Person 5's numbers when they arrive.
+4. Keep speeds low (start at 0.2 to 0.3 m/s). Our motors are small and our laser is slow.
+5. Adjust how close the robot may go to a wall and what it does when it is stuck.
+6. Test: give 20 goals in each virtual place and count how many it reaches without bumping into anything. Also test with a person or box that suddenly appears.
+
+Your folder: atlas_navigation (Nav2 settings file)
+Hand in: the settings file, a table with your success counts, and a one-page summary.
+
+PERSON 4:
+What it is: The ESP32 controls how fast each wheel turns. It uses a method called PID: it keeps comparing the real wheel speed with the wanted speed and corrects the difference, like cruise control in a car. We don't have the motors yet, so we test the logic on the computer.
+
+How our hardware works:
+- The ESP32 sends the Cytron MDD10A motor driver two signals per motor: PWM (how fast) and direction.
+- Each motor has an encoder that gives pulses as the wheel turns. The ESP32 counts them to find speed and distance.
+- The ESP32 works with 3.3V signals.
+
+What you do:
+1. Get the ESP32 code from [name] and read how it works.
+2. Test it in Wokwi (a free online ESP32 simulator, no install needed). Check that the speed settles at the target and that the motors stop if commands stop arriving.
+3. Find the motor specs (gear ratio and encoder pulses per turn) from the seller's page and write them down. They are needed for the distance maths.
+4. Write a "fake ESP32" program for ROS 2 that pretends to be the real chip: it accepts /cmd_vel and publishes fake /odom. This lets the Pi software be tested without hardware. (Gazebo does this job in the simulation, so this is for testing the Pi software on its own.)
+5. Write down the steps for tuning the PID once the real motors arrive.
+
+Your folder: atlas_firmware_test
+Hand in: test files, the fake ESP32 program, the tuning steps, and a one-page summary.
+
+PERSON 5:
+What it is: You make sure the parts fit and work together, and plan the wiring and cost. The parts are listed in the group message.
+
+What you do:
+1. Check that the chassis kit fits the motors and has two caster mounts. The kit and motors are bought separately, so confirm that:
+   - the kit has mounts for geared motors and the wheels fit the motor shafts
+   - there is a place for one caster at the front and one at the back
+   - the casters are the same height as the drive wheels, so the robot sits level
+   Tell us before we order if any of these fail. If the kit has only one caster, a second can be bought separately.
+2. Send the main sizes (length, width, wheel diameter, distance between the drive wheels, and distance from the front caster to the back caster) to Persons 1 and 3 as soon as you have them.
+3. Sketch where each part goes. The laser scanner must be on top with a clear 360-degree view. Place the Pi, ESP32, motor driver and battery on the decks.
+4. Draw a wiring diagram:
+   - Battery, then fuse and switch, then the buck converter (5V/5A) to the Pi
+   - Battery to the motor driver
+   - ESP32 to the motor driver and encoders
+   - Laser scanner and ESP32 to the Pi by USB
+5. Add these missing items to the list: an IMU (such as MPU6050), a fuse (about 10A), a LiPo low-voltage alarm, and USB cables for the laser scanner and ESP32. Also check whether the encoders can run on 3.3V, because 5V signals can damage the ESP32.
+6. Work out the battery life: add up the power each part uses and divide the battery energy (about 24 Wh) by the total. Our rough guess is 45 to 60 minutes.
+7. Make a price table with every part, the total, and a comparison with one commercial robot of this type. Compare prices from at least two sellers, since some of our prices look high.
+
+LiPo safety: never charge it unattended, never use it if it is swollen, and charge it only with the balance charger.
+
+Hand in: kit fit check, sketch, wiring diagram, battery calculation, price table, and a one-page summary.
